@@ -14,7 +14,7 @@ You can implement WeChat login, WeChat Pay, sharing to WeChat, opening WeChat Mi
 - ✅零原生代码配置。无需打开原生项目，无需修改原生代码，所有配置项均在`app.json`中完成。
 - ✅完整的TypeScript支持，完整的代码提示。
 - ✅跨平台支持。同时支持安卓和iOS。在web上你也可以调用，只是不会有任何效果，不会报错。
-- ✅售后保证。在使用过程中遇到任何问题都可以联系我，有Expo相关的技术问题也欢迎交流。
+- ✅商家转账用户确认。支持商家转账到零钱，用户确认收款功能（Android）
 
 
 # 📦 安装
@@ -37,7 +37,7 @@ iOS需要配置通用链接和URL Scheme。安卓上需要配置混淆规则。�
 > 通用链接允许你向苹果注册一个URL地址，当访问这个地址的时候，系统优先唤起你的App，而不是网页。简单来说，它是一种比URL Scheme更好的唤起App的解决方案。
 >
 > 通用链接如何生成，以及如何向苹果注册，也许你需要参照一下[苹果官方文档](https://developer.apple.com/documentation/xcode/supporting-associated-domains)。
-> 
+>
 > 如果对于`app.json`和`app.config.js`有疑问，请参阅[Expo Configure with app config 文档](https://docs.expo.dev/workflow/configuration/)。其实都是一个东西，只是后者能让你写JS代码，更灵活一些。
 
 在`app.json`或`app.config.js`添加如下配置：
@@ -398,6 +398,32 @@ interface PayOptions {
 
 **返回值：** `Promise<boolean>` - 支付请求是否发送成功
 
+## 商家转账（Android）
+
+### requestMerchantTransfer
+```typescript
+requestMerchantTransfer(options: RequestMerchantTransferOptions): Promise<boolean>
+```
+
+商家转账用户确认模式，调起微信请求用户确认收款。此功能需要微信版本 >= 8.0.45.51。
+
+**参数：**
+```typescript
+interface RequestMerchantTransferOptions {
+  mchId: string;      // 商户号
+  appId: string;      // 商户AppID
+  package: string;    // 发起转账接口返回的package_info
+}
+```
+
+**返回值：** `Promise<boolean>` - 请求是否发送成功
+
+**注意：**
+- 仅支持 Android 平台
+- 需要先通过发起转账接口申请创建转账单，获取到 package 信息
+- 需要微信版本 >= 8.0.45.51，否则将返回版本过低错误
+- 此方法的 Promise 仅代表请求发送成功，用户确认结果需通过 `onRequestMerchantTransferResult` 事件获取
+
 ## 客服与订阅消息
 
 ### openWeChatCustomerServiceChat
@@ -458,6 +484,7 @@ openWebView(url: string): Promise<boolean>
 | `onAuthResult` | 授权登录结果 | `AuthResultPayload` |
 | `onPayResult` | 支付结果 | `PayResultPayload` |
 | `onLaunchMiniProgramResult` | 打开小程序结果 | `{ extraInfo?: string }` |
+| `onRequestMerchantTransferResult` | 商家转账用户确认结果 | `RequestMerchantTransferResultPayload` |
 
 ### 授权登录结果结构
 ```typescript
@@ -487,6 +514,25 @@ export type PayResultPayload = {
   transaction: string;  // 事务ID
 };
 ```
+
+### 商家转账用户确认结果结构
+```typescript
+export type RequestMerchantTransferResultPayload = {
+  businessType: string;          // 业务类型
+  extMsg: string;                // 扩展信息（JSON字符串）
+  result: 'success' | 'fail' | 'cancel';  // 结果信息
+  errorCode: number;             // 错误码
+  errorMessage: string;          // 错误信息
+  openId: string;                // 开放ID
+  transaction: string;           // 事务ID
+};
+```
+- `result` 字段说明：
+  - `success`: 展示页面成功
+  - `fail`: 展示页面失败
+  - `cancel`: 用户取消（未确认收款，点击取消返回APP）
+
+**注意：** 带有返回结果信息不代表订单确认成功，具体订单状态需以接口查询的结果为准。
 
 ## 错误码说明
 
@@ -539,7 +585,7 @@ const handleWeChatLogin = async () => {
     alert('请先安装微信');
     return;
   }
-  
+
   // 发送授权请求
   const requestResult = await ExpoWeChat.sendAuthRequest('snsapi_userinfo', 'state123');
   console.log('授权请求发送结果:', requestResult);
@@ -621,7 +667,7 @@ const handlePay = async () => {
   try {
     // 从服务器获取支付参数
     const payParams = await getPayParamsFromServer();
-    
+
     const result = await ExpoWeChat.pay({
       partnerId: payParams.partnerId,
       prepayId: payParams.prepayId,
@@ -631,7 +677,7 @@ const handlePay = async () => {
       package: payParams.package,
       extraData: payParams.extraData
     });
-    
+
     console.log('支付请求发送结果:', result);
   } catch (error) {
     console.error('支付失败:', error);
@@ -656,6 +702,49 @@ const shareToWeChat = async () => {
     console.log('分享请求发送结果:', result);
   } catch (error) {
     console.error('分享失败:', error);
+  }
+};
+```
+
+### 商家转账用户确认示例（Android）
+```typescript
+import ExpoWeChat from 'expo-wechat'
+import { useEvent, useEffect } from 'expo'
+
+// 监听转账确认结果
+const transferResult = useEvent(ExpoWeChat, 'onRequestMerchantTransferResult');
+
+useEffect(() => {
+  if (transferResult) {
+    console.log('业务类型:', transferResult.businessType);
+    console.log('结果:', transferResult.result);
+    console.log('扩展信息:', transferResult.extMsg);
+
+    if (transferResult.result === 'success') {
+      console.log('用户确认页面展示成功');
+      // 注意：页面展示成功不代表用户已确认收款
+      // 需要调用查询接口确认订单最终状态
+    } else if (transferResult.result === 'cancel') {
+      console.log('用户取消确认');
+    } else if (transferResult.result === 'fail') {
+      console.log('页面展示失败:', transferResult.errorMessage);
+    }
+  }
+}, [transferResult]);
+
+// 发起商家转账用户确认
+const requestMerchantTransferConfirm = async () => {
+  try {
+    // package 需要通过发起转账接口从服务端获取
+    const result = await ExpoWeChat.requestMerchantTransfer({
+      mchId: '1230000000',              // 商户号
+      appId: 'wx8888888888888888',      // 商户AppID
+      package: 'affffddafdfafddffda==', // 发起转账接口返回的package_info
+    });
+    console.log('请求发送结果:', result);
+  } catch (error) {
+    console.error('请求失败:', error);
+    // 可能的错误：微信版本过低（需 >= 8.0.45.51）
   }
 };
 ```
