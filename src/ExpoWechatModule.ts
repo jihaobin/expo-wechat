@@ -11,7 +11,8 @@ import {
   ShareMiniProgramOptions,
   LaunchMiniProgramOptions,
   LogLevel,
-  PayOptions, 
+  PayOptions,
+  RequestMerchantTransferOptions,
 } from "./ExpoWechat.types";
 
 declare class ExpoWechatModule extends NativeModule<ExpoWechatModuleEvents> {
@@ -19,7 +20,7 @@ declare class ExpoWechatModule extends NativeModule<ExpoWechatModuleEvents> {
    * 是否已经成功调用registerApp方法。
    */
   isRegistered: boolean;
-  
+
   isWXAppInstalled(): Promise<boolean>;
   getApiVersion(): Promise<string>;
   getWXAppInstallUrl(): Promise<string | null>;
@@ -39,7 +40,7 @@ declare class ExpoWechatModule extends NativeModule<ExpoWechatModuleEvents> {
    * 启动微信日志。尽量只在调试时使用，上线后不用调用这个方法。
    * @param level 日志等级。
    */
-  startLogByLevel(level: LogLevel): Promise<void>
+  startLogByLevel(level: LogLevel): Promise<void>;
 
   /**
    * 启动微信自检流程，打印自检日志。iOS Only
@@ -53,7 +54,7 @@ declare class ExpoWechatModule extends NativeModule<ExpoWechatModuleEvents> {
    */
   sendAuthRequest(
     scope: "snsapi_userinfo" | Omit<string, "snsapi_userinfo">,
-    state: string
+    state: string,
   ): Promise<boolean>;
 
   /**
@@ -83,7 +84,7 @@ declare class ExpoWechatModule extends NativeModule<ExpoWechatModuleEvents> {
   shareFile(
     base64OrFileUri: string,
     title: string,
-    scene: ShareScene
+    scene: ShareScene,
   ): Promise<boolean>;
 
   /**
@@ -122,13 +123,20 @@ declare class ExpoWechatModule extends NativeModule<ExpoWechatModuleEvents> {
   sendSubscribeMessage(
     scene: number,
     templateId: string,
-    reserved: string
+    reserved: string,
   ): Promise<boolean>;
 
   /**
    * 微信支付
    */
   pay(options: PayOptions): Promise<boolean>;
+
+  /**
+   * 商家转账用户确认模式，调起微信请求用户确认收款。
+   */
+  requestMerchantTransfer(
+    options: RequestMerchantTransferOptions,
+  ): Promise<boolean>;
 
   /**
    * 打开微信WebView。返回打开结果。

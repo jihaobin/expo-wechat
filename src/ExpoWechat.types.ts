@@ -1,4 +1,3 @@
-
 /**
  * 插件所有事件。
  */
@@ -32,6 +31,12 @@ export type ExpoWechatModuleEvents = {
    */
   onLaunchMiniProgramResult: (params: LaunchMiniProgramResultPayload) => void;
   /**
+   * 商家转账用户确认结果回调。
+   */
+  onRequestMerchantTransferResult: (
+    params: RequestMerchantTransferResultPayload,
+  ) => void;
+  /**
    * 日志事件。
    */
   onLog: (params: LogPayload) => void;
@@ -49,7 +54,7 @@ export type LogPayload = {
    * 日志内容。
    */
   log: string;
-}
+};
 
 /**
  * 二维码登录，获得登录二维码图片事件。
@@ -115,46 +120,46 @@ export type ShowMessageFromWeChatPayload = {
    * 微信消息的媒体标签。
    */
   mediaTag?: string;
-}
+};
 
 /// 微信消息媒体类型。
 export enum MessageMediaType {
-    unknown = 0,
-    text = 1,
-    image = 2,
-    music = 3,
-    video = 4,
-    url = 5,
-    file = 6,
-    appdata = 7,
-    emoji = 8,
-    product = 10,
-    emoticonGift = 11,
-    deviceAccess = 12,
-    mallProduct = 13,
-    oldTv = 14,
-    emoticonShared = 15,
-    cardShare = 16,
-    locationShare = 17,
-    record = 19,
-    tv = 20,
-    note = 24,
-    designerShared = 25,
-    emotionListShared = 26,
-    emojiListShared = 27,
-    location = 30,
-    appBrand = 33,
-    giftCard = 34,
-    openSDKAppBrand = 36,
-    videoFile = 38,
-    gameVideoFile = 39,
-    businessCard = 45,
-    openSDKAppBrandWeiShiVideo = 46,
-    opensdkWeWorkObject = 49,
-    openSDKLiteApp = 68,
-    gameLive = 70,
-    musicVideo = 76,
-    nativeGamePage = 101,
+  unknown = 0,
+  text = 1,
+  image = 2,
+  music = 3,
+  video = 4,
+  url = 5,
+  file = 6,
+  appdata = 7,
+  emoji = 8,
+  product = 10,
+  emoticonGift = 11,
+  deviceAccess = 12,
+  mallProduct = 13,
+  oldTv = 14,
+  emoticonShared = 15,
+  cardShare = 16,
+  locationShare = 17,
+  record = 19,
+  tv = 20,
+  note = 24,
+  designerShared = 25,
+  emotionListShared = 26,
+  emojiListShared = 27,
+  location = 30,
+  appBrand = 33,
+  giftCard = 34,
+  openSDKAppBrand = 36,
+  videoFile = 38,
+  gameVideoFile = 39,
+  businessCard = 45,
+  openSDKAppBrandWeiShiVideo = 46,
+  opensdkWeWorkObject = 49,
+  openSDKLiteApp = 68,
+  gameLive = 70,
+  musicVideo = 76,
+  nativeGamePage = 101,
 }
 /**
  * 微信跳回App回调事件通用响应体。
@@ -202,12 +207,17 @@ export type PayResultPayload = {
 
 export type LaunchMiniProgramResultPayload = {
   extraInfo?: string;
-}
+};
 
 /**
  * 微信分享目标场景。发送到聊天、朋友圈、收藏。
  */
-export type ShareScene = 'session' | 'timeline' | 'favorite' | 'status' | 'specifiedContact';
+export type ShareScene =
+  | "session"
+  | "timeline"
+  | "favorite"
+  | "status"
+  | "specifiedContact";
 
 /**
  * 微信扫码登录所需参数。
@@ -217,7 +227,7 @@ export type AuthByQROptions = {
   appSecret: string;
   scope: "snsapi_userinfo" | Omit<string, "snsapi_userinfo">;
   schemeData?: string;
-}
+};
 
 /**
  * 分享图片到微信所需的参数。
@@ -226,7 +236,7 @@ export type ShareImageOptions = {
   /**
    * 图片内容，可以是本地图片URI，或者base64编码的图片数据。
    */
-  base64OrImageUri: string
+  base64OrImageUri: string;
   /**
    * 分享目标场景。发送到聊天、朋友圈、收藏。
    */
@@ -247,7 +257,7 @@ export type ShareImageOptions = {
    * 小程序的路径。
    */
   miniProgramPath?: string | null;
-}
+};
 
 /**
  * 分享音乐到微信所需的参数。
@@ -321,7 +331,7 @@ export type ShareMusicOptions = {
    * 缩略图内容，可以是本地图片URI，或者base64编码的图片数据。
    */
   thumbBase64OrImageUri?: string;
-}
+};
 
 /**
  * 分享视频到微信所需的参数。
@@ -351,7 +361,7 @@ export type ShareVideoOptions = {
    * 视频描述。
    */
   description?: string;
-}
+};
 
 /**
  * 分享网页到微信所需的参数。
@@ -390,7 +400,7 @@ export type ShareWebpageOptions = {
 /**
  * 微信小程序类型。
  */
-export type WeChatMiniProgramType = 'release' | 'test' | 'preview'
+export type WeChatMiniProgramType = "release" | "test" | "preview";
 
 /**
  * 分享小程序到微信所需的参数。
@@ -501,9 +511,45 @@ export type PayOptions = {
    * 额外数据。
    */
   extraData: string;
-}
+};
+
+/**
+ * 商家转账用户确认结果回调。
+ */
+export type RequestMerchantTransferResultPayload = {
+  /**
+   * 业务类型。
+   */
+  businessType: string;
+  /**
+   * 扩展信息，JSON字符串格式，如 {"result":"success"}。
+   */
+  extMsg: string;
+  /**
+   * 结果信息：success（展示页面成功）、fail（展示页面失败）、cancel（用户取消）。
+   */
+  result: "success" | "fail" | "cancel";
+} & CommonResultPayload;
+
+/**
+ * 商家转账用户确认所需参数。
+ */
+export type RequestMerchantTransferOptions = {
+  /**
+   * 商户号。
+   */
+  mchId: string;
+  /**
+   * 商户AppID。
+   */
+  appId: string;
+  /**
+   * package信息，对应发起转账接口应答参数中的package_info。
+   */
+  package: string;
+};
 
 /**
  * 微信日志等级。权重从高到低。
  */
-export type LogLevel = 'verbose' | 'debug' | 'info' | 'warning' | 'error'
+export type LogLevel = "verbose" | "debug" | "info" | "warning" | "error";

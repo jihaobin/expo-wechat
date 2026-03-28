@@ -18,6 +18,7 @@ import com.tencent.mm.opensdk.modelbiz.OpenWebview
 import com.tencent.mm.opensdk.modelbiz.SubscribeMessage
 import com.tencent.mm.opensdk.modelbiz.WXLaunchMiniProgram
 import com.tencent.mm.opensdk.modelbiz.WXLaunchMiniProgramWithToken
+import com.tencent.mm.opensdk.modelbiz.WXOpenBusinessView
 import com.tencent.mm.opensdk.modelbiz.WXOpenCustomerServiceChat
 import com.tencent.mm.opensdk.modelmsg.SendAuth
 import com.tencent.mm.opensdk.modelmsg.SendMessageToWX
@@ -82,6 +83,7 @@ class ExpoWechatModule : Module(), IWXAPIEventHandler {
             "onPayResult",
             "onLaunchMiniProgramResult",
             "onSendMessageToWeChatResult",
+            "onRequestMerchantTransferResult",
             "onLog"
         )
 
@@ -573,6 +575,33 @@ class ExpoWechatModule : Module(), IWXAPIEventHandler {
             }
         }
 
+        AsyncFunction("requestMerchantTransfer") { options: RequestMerchantTransferOptions, promise: Promise ->
+            if (api != null) {
+                val wxSdkVersion = api!!.wxAppSupportAPI
+                // 0x28002d33 = 671088435 = 微信版本 8.0.45.51 对应的 SDK 版本
+                if (wxSdkVersion >= 0x28002d33) {
+                    val req = WXOpenBusinessView.Req()
+                    req.businessType = "requestMerchantTransfer"
+                    // 构建 query 参数，需要进行 URL 编码
+                    val packageEncoded = java.net.URLEncoder.encode(options.`package`, "UTF-8")
+                    req.query = "mchId=${options.mchId}&appId=${options.appId}&package=$packageEncoded"
+                    api?.sendReq(req) { p0 ->
+                        promise.resolve(p0)
+                    }
+                } else {
+                    promise.reject(
+                        CodedException(
+                            "ERR_WX_VERSION_TOO_LOW",
+                            "微信版本过低，请升级微信至 8.0.45.51 或以上版本",
+                            null
+                        )
+                    )
+                }
+            } else {
+                promise.reject(apiNotRegisteredException)
+            }
+        }
+
         AsyncFunction("chooseInvoice") {
 
         }
@@ -651,6 +680,19 @@ class ExpoWechatModule : Module(), IWXAPIEventHandler {
                 sendEventToJS("onLaunchMiniProgramResult", payload)
             } else if (it is SendMessageToWX.Resp) {
                 sendEventToJS("onSendMessageToWeChatResult", payload)
+            } else if (it is WXOpenBusinessView.Resp) {
+                payload["businessType"] = it.businessType
+                payload["extMsg"] = it.extMsg
+                // 解析 extMsg 获取 result 字段
+                var result = "unknown"
+                try {
+                    val extMsgJson = org.json.JSONObject(it.extMsg)
+                    result = extMsgJson.optString("result", "unknown")
+                } catch (e: Exception) {
+                    // 解析失败时使用默认值
+                }
+                payload["result"] = result
+                sendEventToJS("onRequestMerchantTransferResult", payload)
             }
         }
     }

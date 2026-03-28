@@ -226,6 +226,20 @@ class PayOptions : Record {
     var extraData: String = ""
 }
 
+/**
+ * 商家转账用户确认所需参数
+ */
+class RequestMerchantTransferOptions : Record {
+    @Field
+    var mchId: String = ""
+
+    @Field
+    var appId: String = ""
+
+    @Field
+    var `package`: String = ""
+}
+
 enum class LogLevel(val weight: Int) {
     VERBOSE(0),
     DEBUG(1),
